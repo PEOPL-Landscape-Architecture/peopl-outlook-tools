@@ -29,6 +29,13 @@ instead of opening a second one.
 > Inside an Outlook **app window** there's no toolbar icon — use **Alt+Shift+E**, or the app
 > window's **"…" → Extensions → PEOPL Email Templates**, to open the tool.
 
+### Look (v1.6)
+The window uses the **PEOPL UI theme** (moss accent, light or dark with Windows / Edge), the same look as
+PEOPL's other apps. The colours come from `peopl-theme.css`, a generated copy of the central theme at
+`G:\AI\PEOPL-UI-THEME` - never edit it; when the theme changes, copy the new
+`generated\css\peopl-theme.css` over it, raise the version in `manifest.json` and **Reload** the extension.
+`popup.css` and `editor.css` only map their own colour names onto the theme's `--peopl-*` tokens.
+
 ## Use it
 
 1. Open **Outlook on the web** and start a **new email / reply**.

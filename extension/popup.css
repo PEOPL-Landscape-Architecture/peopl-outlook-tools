@@ -1,18 +1,12 @@
+/* PEOPL UI theme (v1.6): the colours come from peopl-theme.css, a generated copy of the central theme
+   (G:\AI\PEOPL-UI-THEME; never edit it, copy the new one over it). Light / dark follows the system.
+   This file's own names map onto the theme's tokens. */
 :root {
-  --bg: #ffffff;
-  --fg: #1b1a19;
-  --muted: #605e5c;
-  --line: #e1dfdd;
-  --accent: #2e7d32;
-  --accent-fg: #ffffff;
-  --field-bg: #ffffff;
-  --danger: #d13438;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1f1f1f; --fg: #f3f2f1; --muted: #b3b0ad; --line: #3b3a39;
-    --accent: #4caf50; --accent-fg: #0a210c; --field-bg: #2b2b2b; --danger: #f1707b;
-  }
+  --bg: var(--peopl-bg); --fg: var(--peopl-text); --muted: var(--peopl-muted); --line: var(--peopl-border);
+  --accent: var(--peopl-accent); --accent-hover: var(--peopl-accent-hover); --accent-down: var(--peopl-accent-down);
+  --accent-fg: var(--peopl-on-accent); --accent-text: var(--peopl-link); --focus: var(--peopl-accent-bright);
+  --field-bg: var(--peopl-field); --button: var(--peopl-button); --button-hover: var(--peopl-button-hover);
+  --chrome: var(--peopl-chrome); --ok: var(--peopl-success); --danger: var(--peopl-danger);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -22,8 +16,8 @@ body { min-width: 280px; font-family: "Segoe UI", system-ui, -apple-system, sans
 
 h1 { font-size: 13px; margin: 0; font-weight: 600; }
 .hdr { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.linkbtn { background: none; border: none; color: var(--accent); font-size: 12px; padding: 2px 4px; cursor: pointer; }
+  padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--chrome); }
+.linkbtn { background: none; border: none; color: var(--accent-text); font-size: 12px; padding: 2px 4px; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 
 /* fields | splitter | preview */
@@ -31,12 +25,12 @@ h1 { font-size: 13px; margin: 0; font-weight: 600; }
 .left-pane { overflow: auto; padding: 12px; min-width: 0; }
 .right-pane { overflow: auto; min-width: 0; border-left: 1px solid var(--line); }
 .splitter { cursor: col-resize; background: var(--line); }
-.splitter:hover, .splitter.dragging { background: var(--accent); }
+.splitter:hover, .splitter.dragging { background: var(--focus); }
 
 .forms-row { display: flex; gap: 6px; align-items: center; }
 .forms-row select { flex: 1; min-width: 0; }
-.iconbtn { background: transparent; border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 6px 9px; cursor: pointer; }
-.iconbtn:hover { filter: brightness(1.05); }
+.iconbtn { background: var(--button); border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 6px 9px; cursor: pointer; }
+.iconbtn:hover { background: var(--button-hover); }
 
 .field, .slots > .slot { margin-bottom: 10px; }
 label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
@@ -53,12 +47,13 @@ select, input[type="text"], input[type="password"], textarea {
   width: 100%; padding: 6px 8px; font: inherit; color: var(--fg);
   background: var(--field-bg); border: 1px solid var(--line); border-radius: 4px;
 }
-select:focus, input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+select:focus, input:focus, textarea:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
 .fmt-bar { display: flex; gap: 4px; margin-bottom: 4px; }
 .fmt-btn { font: inherit; font-size: 11px; line-height: 1.2; padding: 1px 7px; min-width: 24px;
-  border: 1px solid var(--line); background: var(--field-bg); color: var(--fg); border-radius: 4px; cursor: pointer; }
-.fmt-btn:hover { filter: brightness(1.06); }
+  border: 1px solid var(--line); background: var(--button); color: var(--fg); border-radius: 4px; cursor: pointer; }
+.fmt-btn:hover { background: var(--button-hover); }
 .fmt-color { width: 28px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--field-bg); cursor: pointer; vertical-align: middle; }
 
 .preview { }
@@ -73,17 +68,20 @@ textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
 .preview-body ul, .preview-body ol { margin: 0 0 8px; padding-left: 22px; }
 .preview-body li { margin: 2px 0; }
 .preview-body strong { font-weight: 700; }
-.preview-body a { color: var(--accent); }
+.preview-body a { color: var(--accent-text); }
 
 .actions { display: flex; gap: 8px; margin-top: 4px; }
 button { font: inherit; padding: 8px 12px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
-button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); flex: 1; font-weight: 600; }
-button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent-hover); flex: 1; font-weight: 600; }
+button.primary:hover { background: var(--accent-hover); }
+button.primary:active { background: var(--accent-down); }
+button.primary:disabled { background: var(--button); color: var(--muted); border-color: var(--line); font-weight: normal; cursor: default; }
+button.secondary { background: var(--button); color: var(--fg); border-color: var(--line); }
+button.secondary:hover { background: var(--button-hover); }
 .actions .secondary { flex: 0 0 auto; }
-button:hover { filter: brightness(1.05); }
 button:active { transform: translateY(1px); }
 .status { font-size: 12px; color: var(--muted); min-height: 16px; margin: 8px 0 0; }
-.status.ok { color: var(--accent); }
+.status.ok { color: var(--ok); }
 .status.err { color: var(--danger); }
 
 /* Slide-out editor panel — overlays the whole window. */

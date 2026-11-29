@@ -1,0 +1,126 @@
+/* PEOPL UI theme - GENERATED from G:\AI\PEOPL-UI-THEME\theme.json by build.ps1. Do not edit: change theme.json and re-run. */
+/* theme-version: 1.0.0  theme-hash: 6eef64d5b6a7 */
+/* Light by default, dark when the system is dark. Force a theme on any element (or <html>) with
+   data-peopl-theme="dark" or "light". Component rules: README.md; a reference: components/web/peopl-components.css. */
+:root, [data-peopl-theme="light"] {
+  color-scheme: light;
+  --peopl-bg: #F6F7F3;
+  --peopl-chrome: #EAEDE4;
+  --peopl-list: #FFFFFF;
+  --peopl-list-alt: #F4F6EF;
+  --peopl-list-head: #E8EBE1;
+  --peopl-field: #FFFFFF;
+  --peopl-card: #EEF2E6;
+  --peopl-button: #FAFBF7;
+  --peopl-button-hover: #E4EBD6;
+  --peopl-border: #CBD0C0;
+  --peopl-text: #1E2119;
+  --peopl-muted: #6B7062;
+  --peopl-subtle: #696969;
+  --peopl-accent: #556B2F;
+  --peopl-accent-hover: #627A37;
+  --peopl-accent-down: #4A5E28;
+  --peopl-accent-bright: #638034;
+  --peopl-accent-done: #AABC88;
+  --peopl-on-accent: #FFFFFF;
+  --peopl-link: #556B2F;
+  --peopl-track: #DEE2D5;
+  --peopl-selection: #D5E2BE;
+  --peopl-running: #E6EED6;
+  --peopl-tab-active: #DEE7CD;
+  --peopl-tab-hover: #E1E5D8;
+  --peopl-success: #4F7A1F;
+  --peopl-warning: #FF8C00;
+  --peopl-danger: #B22222;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-peopl-theme="light"]) {
+    color-scheme: dark;
+    --peopl-bg: #1C1E1A;
+    --peopl-chrome: #232620;
+    --peopl-list: #1F211D;
+    --peopl-list-alt: #252822;
+    --peopl-list-head: #2A2D26;
+    --peopl-field: #1F211D;
+    --peopl-card: #272B23;
+    --peopl-button: #30342C;
+    --peopl-button-hover: #3C4235;
+    --peopl-border: #42483A;
+    --peopl-text: #E4E7DD;
+    --peopl-muted: #9AA08F;
+    --peopl-subtle: #AAAEA2;
+    --peopl-accent: #5B7536;
+    --peopl-accent-hover: #6A8740;
+    --peopl-accent-down: #4E652E;
+    --peopl-accent-bright: #8FAE5A;
+    --peopl-accent-done: #586E3A;
+    --peopl-on-accent: #FFFFFF;
+    --peopl-link: #8FAE5A;
+    --peopl-track: #32362D;
+    --peopl-selection: #46592B;
+    --peopl-running: #323C22;
+    --peopl-tab-active: #2E3625;
+    --peopl-tab-hover: #2C3028;
+    --peopl-success: #A8C66C;
+    --peopl-warning: #FFBE5A;
+    --peopl-danger: #FF7D73;
+  }
+}
+[data-peopl-theme="dark"] {
+  color-scheme: dark;
+  --peopl-bg: #1C1E1A;
+  --peopl-chrome: #232620;
+  --peopl-list: #1F211D;
+  --peopl-list-alt: #252822;
+  --peopl-list-head: #2A2D26;
+  --peopl-field: #1F211D;
+  --peopl-card: #272B23;
+  --peopl-button: #30342C;
+  --peopl-button-hover: #3C4235;
+  --peopl-border: #42483A;
+  --peopl-text: #E4E7DD;
+  --peopl-muted: #9AA08F;
+  --peopl-subtle: #AAAEA2;
+  --peopl-accent: #5B7536;
+  --peopl-accent-hover: #6A8740;
+  --peopl-accent-down: #4E652E;
+  --peopl-accent-bright: #8FAE5A;
+  --peopl-accent-done: #586E3A;
+  --peopl-on-accent: #FFFFFF;
+  --peopl-link: #8FAE5A;
+  --peopl-track: #32362D;
+  --peopl-selection: #46592B;
+  --peopl-running: #323C22;
+  --peopl-tab-active: #2E3625;
+  --peopl-tab-hover: #2C3028;
+  --peopl-success: #A8C66C;
+  --peopl-warning: #FFBE5A;
+  --peopl-danger: #FF7D73;
+}
+:root {
+  --peopl-font-ui: "Segoe UI", system-ui, -apple-system, sans-serif; --peopl-font-size-ui: 12px; --peopl-font-weight-ui: 400;
+  --peopl-font-semibold: "Segoe UI", system-ui, -apple-system, sans-serif; --peopl-font-size-semibold: 12px; --peopl-font-weight-semibold: 600;
+  --peopl-font-tab: "Segoe UI", system-ui, -apple-system, sans-serif; --peopl-font-size-tab: 13.33px; --peopl-font-weight-tab: 400;
+  --peopl-font-heading: "Segoe UI", system-ui, -apple-system, sans-serif; --peopl-font-size-heading: 14.67px; --peopl-font-weight-heading: 600;
+  --peopl-font-title: "Segoe UI", system-ui, -apple-system, sans-serif; --peopl-font-size-title: 20px; --peopl-font-weight-title: 600;
+  --peopl-font-mono: "Consolas", "Cascadia Mono", monospace; --peopl-font-size-mono: 12px; --peopl-font-weight-mono: 400;
+  --peopl-tab-height: 40px;
+  --peopl-tab-bar: 4px;
+  --peopl-accent-bar: 4px;
+  --peopl-row-height: 26px;
+  --peopl-control-height: 30px;
+  --peopl-button-padding-x: 12px;
+  --peopl-bar-height: 10px;
+  --peopl-scrollbar: 12px;
+  --peopl-border-width: 1px;
+  --peopl-space-xs: 4px;
+  --peopl-space-s: 8px;
+  --peopl-space-m: 12px;
+  --peopl-space-l: 16px;
+  --peopl-space-xl: 24px;
+  --peopl-radius-control: 4px;
+  --peopl-radius-tab: 6px;
+  --peopl-radius-bar: 5px;
+  --peopl-radius-card: 0px;
+  --peopl-radius-pill: 999px;
+}
