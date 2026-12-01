@@ -44,6 +44,9 @@ PEOPL's other apps. The colours come from `peopl-theme.css`, a generated copy of
 4. Pick a template, set the dropdowns, fill in the fields — preview updates live.
 5. **Insert into email** fills the **body** at your cursor, plus the **Subject** and any
    **To / Cc / Bcc** the template carries. The status line reports what landed.
+   Each address is typed with a `;` after it, so Outlook accepts it without a click
+   (v1.7.1); addresses go in one by one, about a second each. Any Outlook didn't accept is
+   named in the status line, for you to pick from its list.
 
 > Subject is reliable; recipient boxes are **best-effort** on Outlook web (it's a fussy
 > custom control). Glance at them after inserting — if one didn't fill, set it manually,

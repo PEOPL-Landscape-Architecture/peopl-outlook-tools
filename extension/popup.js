@@ -613,9 +613,12 @@
     if (payload.to) (r.to ? done : missed).push("To");
     if (payload.cc) (r.cc ? done : missed).push("Cc");
     if (payload.bcc) (r.bcc ? done : missed).push("Bcc");
-    if (!missed.length) return "Filled ✓ (" + done.join(", ") + ")";
+    var check = r.unresolved && r.unresolved.length
+      ? " Outlook didn't accept " + r.unresolved.join(", ") + " — pick " + (r.unresolved.length === 1 ? "it" : "them") + " from its list."
+      : "";
+    if (!missed.length) return "Filled ✓ (" + done.join(", ") + ")" + check;
     if (!done.length) return "Couldn't fill the compose window — use Copy, then paste.";
-    return "Filled " + done.join(", ") + "; couldn't set " + missed.join(", ") + " — set those manually.";
+    return "Filled " + done.join(", ") + "; couldn't set " + missed.join(", ") + " — set those manually." + check;
   }
 
   function pageFill(payload) {
@@ -680,31 +683,83 @@
       if (subj) { setNativeValue(subj, payload.subject); report.subject = true; }
     }
 
-    function fillRecip(kind, value) {
-      if (!value) return false;
-      var labels = { to: ["To"], cc: ["Cc"], bcc: ["Bcc"] }[kind];
-      var sels = [];
-      labels.forEach(function (L) {
-        sels.push('input[aria-label="' + L + '"]');
-        sels.push('input[aria-label*="' + L + '" i]');
-        sels.push('div[role="textbox"][aria-label*="' + L + '" i]');
-        sels.push('[contenteditable="true"][aria-label*="' + L + '" i]');
-      });
-      var field = findOne(sels);
-      if (!field) return false;
-      field.focus();
-      value.split(/[;,]+/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (a) {
-        if (field.tagName === "INPUT" || field.tagName === "TEXTAREA") setNativeValue(field, a);
-        else { field.textContent = a; field.dispatchEvent(new Event("input", { bubbles: true })); }
-        pressEnter(field);
-      });
-      return true;
+    /* Recipients (v1.7.1). Each address is TYPED followed by ";" (execCommand
+     * insertText fires the same beforeinput/input events as real typing), which
+     * makes Outlook turn it into a recipient straight away, without picking it
+     * from the suggestion list. Addresses go in one at a time, waiting for each
+     * to resolve; one still sitting as plain text after a moment gets Enter (by
+     * then the suggestions have loaded), then one more wait. The field is looked
+     * up again every time because Outlook re-renders it after each recipient.
+     * The old way set the value and pressed Enter at once: the suggestions
+     * weren't loaded yet, so each address waited for a click, and with several
+     * addresses each one overwrote the one before. */
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function recipField(kind) {
+      var L = { to: "To", cc: "Cc", bcc: "Bcc" }[kind];
+      var exact = findOne(['input[aria-label="' + L + '"]', 'div[role="textbox"][aria-label="' + L + '"]',
+                           '[contenteditable="true"][aria-label="' + L + '"]']);
+      if (exact) return exact;
+      // Looser label match, as a whole word: "Cc" must not pick up "Bcc".
+      var word = new RegExp("(^|[^a-z])" + L + "([^a-z]|$)", "i");
+      var list = document.querySelectorAll('input[aria-label],div[role="textbox"][aria-label],[contenteditable="true"][aria-label]');
+      for (var i = 0; i < list.length; i++) if (visible(list[i]) && word.test(list[i].getAttribute("aria-label"))) return list[i];
+      return null;
     }
-    report.to = fillRecip("to", payload.to);
-    report.cc = fillRecip("cc", payload.cc);
-    report.bcc = fillRecip("bcc", payload.bcc);
+    function isText(f) { return f.tagName === "INPUT" || f.tagName === "TEXTAREA"; }
+    // Free text still typed in the field: recipient pills already made don't count.
+    function pending(f) {
+      if (!f) return "";
+      if (isText(f)) return f.value.replace(/​/g, "").trim();
+      var c = f.cloneNode(true);
+      c.querySelectorAll('[contenteditable="false"],[role="button"],[role="listitem"],[role="option"],button')
+        .forEach(function (n) { n.remove(); });
+      return c.textContent.replace(/​/g, "").trim();
+    }
+    function stillTyped(f, addr) { var p = pending(f); return !!p && p.indexOf(addr) >= 0; }
+    function typeInto(f, text) {
+      f.focus();
+      if (!isText(f)) {
+        var r = document.createRange(); r.selectNodeContents(f); r.collapse(false);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      }
+      var ok = false;
+      try { ok = document.execCommand("insertText", false, text); } catch (e) { ok = false; }
+      if (ok) return;
+      if (isText(f)) setNativeValue(f, f.value + text);
+      else { f.textContent += text; f.dispatchEvent(new Event("input", { bubbles: true })); }
+    }
+    async function fillRecip(kind, value) {
+      var res = { found: false, left: [] };
+      if (!value) return res;
+      var addrs = value.split(/[;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      for (var i = 0; i < addrs.length; i++) {
+        var f = recipField(kind);
+        if (!f) return res;
+        res.found = true;
+        typeInto(f, addrs[i] + ";");
+        var done = false;
+        for (var t = 0; t < 30 && !done; t++) {          // up to ~3 s
+          await sleep(100);
+          f = recipField(kind);
+          done = !stillTyped(f, addrs[i]);
+          if (!done && t === 9 && f) pressEnter(f);       // after ~1 s: take the suggestion
+        }
+        if (!done) {                                     // leave it, but don't let the next address run into it
+          res.left.push(addrs[i]);
+          if (f) typeInto(f, " ");
+        }
+      }
+      return res;
+    }
 
-    return report;
+    return (async function () {
+      for (var k of ["to", "cc", "bcc"]) {
+        var r = await fillRecip(k, payload[k]);
+        report[k] = r.found;
+        if (r.left.length) report.unresolved = (report.unresolved || []).concat(r.left);
+      }
+      return report;
+    })();
   }
 
   // ---- copy ---------------------------------------------------------------
