@@ -647,6 +647,13 @@
       return !!(el && (el.isContentEditable ||
         (el.getAttribute && (el.getAttribute("contenteditable") === "true" || el.getAttribute("contenteditable") === ""))));
     }
+    function isRecipWell(el) {
+      for (var n = el; n && n !== document.body; n = n.parentElement) {
+        var l = n.getAttribute && n.getAttribute("aria-label");
+        if (l && /^(to|cc|bcc)$/i.test(l.trim())) return true;
+      }
+      return false;
+    }
 
     if (payload.bodyHtml) {
       var sel = window.getSelection();
@@ -657,11 +664,16 @@
         while (node && !isEditable(node)) node = node.parentElement;
         if (node) editable = node;
       }
-      if (!isEditable(editable)) {
-        var cands = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"],[contenteditable=""],[role="textbox"]'))
-          .filter(function (e) { return e.offsetParent !== null; });
-        cands.sort(function (a, b) { return (b.offsetWidth * b.offsetHeight) - (a.offsetWidth * a.offsetHeight); });
-        editable = cands[0];
+      // Never the To / Cc / Bcc box: a new message starts with the cursor in To,
+      // and the body used to land there (found in real Outlook, 2026-12-02).
+      if (!isEditable(editable) || isRecipWell(editable)) {
+        editable = findOne(['[contenteditable="true"][aria-label*="essage body" i]']);
+        if (!editable) {
+          var cands = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"],[contenteditable=""],[role="textbox"]'))
+            .filter(function (e) { return e.offsetParent !== null && !isRecipWell(e); });
+          cands.sort(function (a, b) { return (b.offsetWidth * b.offsetHeight) - (a.offsetWidth * a.offsetHeight); });
+          editable = cands[0];
+        }
       }
       if (isEditable(editable)) {
         editable.focus();
@@ -683,10 +695,13 @@
       if (subj) { setNativeValue(subj, payload.subject); report.subject = true; }
     }
 
-    /* Recipients (v1.7.1). Each address is TYPED followed by ";" (execCommand
-     * insertText fires the same beforeinput/input events as real typing), which
-     * makes Outlook turn it into a recipient straight away, without picking it
-     * from the suggestion list. Addresses go in one at a time, waiting for each
+    /* Recipients (v1.7.1). Each address is TYPED (execCommand insertText fires
+     * the same beforeinput/input events as real typing), then ";" is typed as a
+     * separate step, which makes Outlook turn it into a recipient straight away,
+     * without picking it from the suggestion list. Verified in real Outlook
+     * (outlook.cloud.microsoft, 2026-12-02): "addr;" typed in one go stays plain
+     * text, and a synthetic ";" keydown is ignored; a lone ";" insert works, for
+     * bare addresses and "Name <addr>" alike. Addresses go in one at a time, waiting for each
      * to resolve; one still sitting as plain text after a moment gets Enter (by
      * then the suggestions have loaded), then one more wait. The field is looked
      * up again every time because Outlook re-renders it after each recipient.
@@ -709,11 +724,11 @@
     // Free text still typed in the field: recipient pills already made don't count.
     function pending(f) {
       if (!f) return "";
-      if (isText(f)) return f.value.replace(/​/g, "").trim();
+      if (isText(f)) return f.value.replace(/\u200b/g, "").trim();
       var c = f.cloneNode(true);
       c.querySelectorAll('[contenteditable="false"],[role="button"],[role="listitem"],[role="option"],button')
         .forEach(function (n) { n.remove(); });
-      return c.textContent.replace(/​/g, "").trim();
+      return c.textContent.replace(/\u200b/g, "").trim();
     }
     function stillTyped(f, addr) { var p = pending(f); return !!p && p.indexOf(addr) >= 0; }
     function typeInto(f, text) {
@@ -736,7 +751,10 @@
         var f = recipField(kind);
         if (!f) return res;
         res.found = true;
-        typeInto(f, addrs[i] + ";");
+        typeInto(f, addrs[i]);
+        await sleep(150);
+        f = recipField(kind) || f;
+        typeInto(f, ";");                                 // on its own: Outlook acts on a lone ";" only
         var done = false;
         for (var t = 0; t < 30 && !done; t++) {          // up to ~3 s
           await sleep(100);
