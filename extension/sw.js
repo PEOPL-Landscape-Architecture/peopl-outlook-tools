@@ -7,6 +7,10 @@
  * works even inside an Outlook app window). We remember which tab was Outlook so
  * the floating window knows where to insert. */
 
+// The bundled sample templates, so a merge into an empty store keeps them
+// (templates.js assigns window.PEOPL_TEMPLATES; a worker has no window).
+try { self.window = self; importScripts("templates.js"); } catch (e) {}
+
 var BOUNDS_KEY = "peoplWindowBounds";   // last size + position of our window {left, top, width, height}
 var DEFAULT_BOUNDS = { width: 780, height: 940 };
 var saveTimer = null;
@@ -86,6 +90,62 @@ function saveBounds(win) {
   }, 400);
 }
 if (chrome.windows.onBoundsChanged) chrome.windows.onBoundsChanged.addListener(saveBounds);
+
+/* Reload-to-import (v1.7). A template list saved in this folder as
+ * import-templates.json (the editor's Export shape: an array of templates, or one
+ * template object) is merged into the saved templates when the extension is
+ * reloaded or the browser starts. Each template in the file replaces the saved one
+ * with the same id (failing that, the same name); new ones are added at the end;
+ * templates not in the file are left alone. Each file is applied ONCE: the hash of
+ * its text is remembered, so later edits in the editor survive further reloads.
+ * The file is git-ignored: live templates hold client names and addresses, and
+ * this repo is public. */
+var TEMPLATES_KEY = "peoplTemplates";
+var IMPORT_FILE = "import-templates.json";
+var IMPORT_KEY = "peoplImportApplied";   // {hash, at, names}
+
+function sha256(text) {
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  });
+}
+
+function mergeTemplates(saved, incoming) {
+  var out = saved.slice();
+  incoming.forEach(function (t) {
+    var i = out.findIndex(function (s) { return t.id && s.id === t.id; });
+    if (i < 0) i = out.findIndex(function (s) { return t.name && s.name === t.name; });
+    if (i >= 0) out[i] = t; else out.push(t);
+  });
+  return out;
+}
+
+function applyImportFile() {
+  fetch(chrome.runtime.getURL(IMPORT_FILE), { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.text() : null; })
+    .catch(function () { return null; })          // no file: nothing to do
+    .then(function (text) {
+      if (!text) return;
+      var list;
+      try { list = JSON.parse(text); } catch (e) { console.warn("import-templates.json is not valid JSON:", e.message); return; }
+      if (!Array.isArray(list)) list = [list];
+      list = list.filter(function (t) { return t && typeof t === "object" && (t.id || t.name) && typeof t.body === "string"; });
+      if (!list.length) return;
+      return sha256(text).then(function (hash) {
+        chrome.storage.local.get([TEMPLATES_KEY, IMPORT_KEY], function (res) {
+          if (res[IMPORT_KEY] && res[IMPORT_KEY].hash === hash) return;   // already applied
+          var saved = res[TEMPLATES_KEY];
+          if (!Array.isArray(saved) || !saved.length) saved = JSON.parse(JSON.stringify(self.PEOPL_TEMPLATES || []));
+          var o = {};
+          o[TEMPLATES_KEY] = mergeTemplates(saved, list);
+          o[IMPORT_KEY] = { hash: hash, at: new Date().toISOString(), names: list.map(function (t) { return t.name || t.id; }) };
+          chrome.storage.local.set(o);
+        });
+      });
+    });
+}
+chrome.runtime.onInstalled.addListener(applyImportFile);   // install, and every Reload of the unpacked extension
+chrome.runtime.onStartup.addListener(applyImportFile);     // browser start
 
 chrome.action.onClicked.addListener(function (tab) { rememberTarget(tab, openWindow); });
 

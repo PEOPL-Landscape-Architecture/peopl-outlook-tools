@@ -138,6 +138,19 @@ tab too.) The editor:
 - **Export** downloads a JSON backup; **Import** restores it (or moves templates to another PC).
 - **Reset to samples** restores the original examples.
 
+### Reload-to-import — v1.7
+A template file saved in this `extension` folder as **`import-templates.json`** (the same
+shape as **Export**: a list of templates, or one template) is merged in when you click
+**Reload** on the extension at `edge://extensions` (or the next time the browser starts):
+- a template with the same id (or, failing that, the same name) is **replaced**; new ones are
+  **added** at the end; templates not in the file are **left alone** (unlike **Import**,
+  which replaces the whole list);
+- each file is applied **once** — edits you make in the editor afterwards survive later
+  Reloads until a different file is dropped in.
+
+This is how Claude hands over template changes without you clicking Import. The file is
+git-ignored, because live templates hold client names and addresses and this repo is public.
+
 > Templates are stored per browser profile. To back them up to GitHub, **Export** the
 > JSON and commit it (or paste it into `templates.js`), then `/backup`.
 
