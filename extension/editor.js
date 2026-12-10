@@ -116,6 +116,7 @@
         signoff: { label: "Sign-off", type: "textarea" }
       }
     };
+    PEOPL_RECIPIENTS.ensure(t);   // the standard To / Cc / Bcc fields
     state.templates.push(t);
     state.selected = state.templates.length - 1;
     save();
@@ -142,6 +143,7 @@
       try {
         var parsed = JSON.parse(String(reader.result));
         if (!Array.isArray(parsed)) throw new Error("not a template list");
+        PEOPL_RECIPIENTS.ensureAll(parsed);
         state.templates = parsed;
         state.selected = parsed.length ? 0 : -1;
         save();
@@ -216,7 +218,7 @@
 
     var recHdr = document.createElement("div");
     recHdr.className = "group-label"; recHdr.style.marginTop = "2px";
-    recHdr.textContent = "Recipients (optional) — type fixed addresses or use {{fields}}; separate several with ;";
+    recHdr.textContent = "Recipients — fixed addresses and/or {{fields}}, several separated with , or ; (each template starts with {{primary-email}}, {{secondary-email}} and {{bcc-email}})";
     pane.appendChild(recHdr);
     pane.appendChild(rowInput("To", "f-to", t.to || "", function (v) { t.to = v; rebuildFields(); updatePreview(); }));
     pane.appendChild(rowInput("Cc", "f-cc", t.cc || "", function (v) { t.cc = v; rebuildFields(); updatePreview(); }));

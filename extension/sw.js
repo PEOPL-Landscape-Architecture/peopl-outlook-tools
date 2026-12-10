@@ -27,17 +27,18 @@ function findOurWindow(cb) {
   });
 }
 
-function isOutlook(url) {
-  return /^https:\/\/([^/]*\.)?(outlook\.(office|office365|live)\.com|outlook\.cloud\.microsoft)\//.test(url || "");
+// Outlook on the web or Gmail (v1.8); keep in step with resolveMailTab() in popup.js.
+function isMailPage(url) {
+  return /^https:\/\/(([^/]*\.)?(outlook\.(office|office365|live)\.com|outlook\.cloud\.microsoft)|mail\.google\.com)\//.test(url || "");
 }
 
 function rememberTarget(tab, done) {
-  if (tab && isOutlook(tab.url)) {
+  if (tab && isMailPage(tab.url)) {
     chrome.storage.session.set({ targetTabId: tab.id }, done);
     return;
   }
   chrome.tabs.query({}, function (tabs) {
-    var hits = (tabs || []).filter(function (t) { return isOutlook(t.url); });
+    var hits = (tabs || []).filter(function (t) { return isMailPage(t.url); });
     var pick = hits.filter(function (t) { return t.active; })[0] || hits[0];
     if (pick) chrome.storage.session.set({ targetTabId: pick.id }, done);
     else if (done) done();

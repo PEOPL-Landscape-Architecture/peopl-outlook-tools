@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "PEOPL Email Templates",
-  "version": "1.7.2",
-  "description": "Pick an email template and swap words, phrases and paragraphs with dropdowns, then fill the Outlook compose window, attachments included. Opens in its own resizable window; includes a built-in template editor. Can fill To, Cc and names from a person or firm in the local Twenty CRM.",
+  "version": "1.8.0",
+  "description": "Pick an email template and swap words, phrases and paragraphs with dropdowns, then fill the Outlook on the web or Gmail compose window, attachments included. Opens in its own resizable window; includes a built-in template editor. Every template has To, Cc and Bcc fields (comma-separated); can fill To, Cc and names from a person or firm in the local Twenty CRM.",
   "action": {
     "default_title": "PEOPL Email Templates (Alt+Shift+E)",
     "default_icon": {
@@ -42,6 +42,7 @@
     "https://outlook.live.com/*",
     "https://outlook.cloud.microsoft/*",
     "https://*.outlook.com/*",
+    "https://mail.google.com/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ]

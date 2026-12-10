@@ -2,8 +2,8 @@
 
 A browser-extension version of the template tool that works **without any Outlook
 or IT permissions** — it isn't an Office add-in, so tenant add-in blocks don't
-apply. It inserts straight into the **Outlook on the web** compose box (with Copy
-as a fallback that works anywhere).
+apply. It inserts straight into the **Outlook on the web** or **Gmail** (v1.8) compose
+box (with Copy as a fallback that works anywhere).
 
 ## Install (developer mode — one time)
 
@@ -35,10 +35,12 @@ PEOPL's other apps. The colours come from `peopl-theme.css`, a generated copy of
 `G:\AI\PEOPL-UI-THEME` - never edit it; when the theme changes, copy the new
 `generated\css\peopl-theme.css` over it, raise the version in `manifest.json` and **Reload** the extension.
 `popup.css` and `editor.css` only map their own colour names onto the theme's `--peopl-*` tokens.
+The toolbar icon (v1.8) is the theme's olive envelope, drawn by `tools\make-icons.py` (olive, black and
+greyscale only, per the theme's Icons rule; `test\icon-preview.png` shows it on both backgrounds).
 
 ## Use it
 
-1. Open **Outlook on the web** and start a **new email / reply**.
+1. Open **Outlook on the web** or **Gmail** and start a **new email / reply**.
 2. **Click into the message body** (so the cursor is there).
 3. Open the tool with **Alt+Shift+E** (works inside the Outlook app window) or the toolbar icon.
 4. Pick a template, set the dropdowns, fill in the fields — preview updates live.
@@ -47,6 +49,35 @@ PEOPL's other apps. The colours come from `peopl-theme.css`, a generated copy of
    Each address is typed with a `;` after it, so Outlook accepts it without a click
    (v1.7.1); addresses go in one by one, about a second each. Any Outlook didn't accept is
    named in the status line, for you to pick from its list.
+
+### Gmail — v1.8
+**Insert** works the same in Gmail (`mail.google.com`, a tab or the installed Gmail app): body at
+the cursor (never in a recipient box), subject, To / Cc / Bcc and attachments, in the compose window
+your cursor is in. When the tool window opens it remembers the Outlook or Gmail tab you were in; with
+both open, open the tool from the one you are writing in.
+
+How it does it (found in real Gmail, 2026-12-10; the first v1.8 try did nothing there):
+- Gmail blocks pages and extensions from inserting HTML ("Trusted Types"), so the body is **pasted**
+  (the tool hands Gmail a paste of the formatted text); Gmail keeps the bold, lists and links.
+- While the cursor is in the body, Gmail folds To / Cc / Bcc into one **Recipients** line; the tool
+  clicks it open, then clicks **Cc** / **Bcc** to show those boxes.
+- Typed addresses stay plain text in Gmail, so each box gets its list **pasted**, and Gmail makes one
+  recipient per address.
+
+### To / Cc / Bcc on every template — v1.8
+Every template has the same three address fields as the architect follow-up:
+
+| Field | Goes into | Behaviour |
+|---|---|---|
+| **Primary email (To)** `{{primary-email}}` | To | Filled from Twenty with the person's email. |
+| **Secondary email (Cc)** `{{secondary-email}}` | Cc | Optional, **off** until ticked; filled from Twenty with the firm's email. |
+| **Bcc email** `{{bcc-email}}` | Bcc | Optional, **on** (left empty, it adds nothing); not filled from Twenty. |
+
+Type several addresses in one box separated by **commas** (or `;`); each becomes its own
+recipient. A template's fixed addresses stay (e.g. Cc `info@…; {{secondary-email}}`), and a
+template that already has its own field in a line (e.g. Cc `{{cc-emails}}`) keeps it. The fields are
+added **once** per template (marked `recipientFields`), when it is first loaded, imported or
+created with **+ New template**; remove one in **✎ Edit templates** and it stays removed.
 
 > Subject is reliable; recipient boxes are **best-effort** on Outlook web (it's a fussy
 > custom control). Glance at them after inserting — if one didn't fill, set it manually,
@@ -116,9 +147,9 @@ tab too.) The editor:
 - **+ New template** — start a fresh one (comes pre-wired with `{{client}}` and `{{signoff}}`).
 - **Template name / Subject / Email body** — type your email. Put a `{{field}}` wherever
   a bit should be fill-in or a dropdown, e.g. `Hi {{client}},`.
-- **Recipients (To / Cc / Bcc)** — optional. Type **fixed addresses** (e.g.
-  `studio@lynxlandscaping.com`), or use a `{{field}}` to be prompted each time
-  (e.g. `{{clientEmail}}`). Separate several with `;`.
+- **Recipients (To / Cc / Bcc)** — each starts with the standard field (`{{primary-email}}`,
+  `{{secondary-email}}`, `{{bcc-email}}`, see v1.8 above). Add **fixed addresses** (e.g.
+  `studio@lynxlandscaping.com`) or other `{{fields}}`. Separate several with `,` or `;`.
 - **Make selected text a field** — highlight a word/phrase in the body and click this to
   turn it into a `{{field}}` (the highlighted text becomes its default value).
 - **Formatting** — every text area (the **body**, each **dropdown option**, and **paragraph

@@ -497,11 +497,12 @@
     setStatus("Form cleared.", "");
   }
 
-  // ---- fill the Outlook compose window -----------------------------------
+  // ---- fill the compose window (Outlook on the web or Gmail, v1.8) --------
   function onInsert() {
     if (!current) return;
     var payload = {
       bodyHtml: PEOPL_MD.toEmailHtml(resolvedBody()),
+      bodyText: PEOPL_MD.strip(resolvedBody()),          // the plain-text half of a paste (Gmail)
       subject: resolvedSubject(),
       to: recipients(current.to), cc: recipients(current.cc), bcc: recipients(current.bcc)
     };
@@ -510,8 +511,8 @@
       return;
     }
     var paths = attachmentPaths();
-    resolveOutlookTab(function (tabId) {
-      if (tabId == null) { setStatus("Open Outlook in a window first, then click Insert.", "err"); return; }
+    resolveMailTab(function (tabId) {
+      if (tabId == null) { setStatus("Open Outlook or Gmail in a window first, then click Insert.", "err"); return; }
       if (!paths.length) { fill(tabId, null); return; }
       setStatus("Reading " + paths.length + " attachment" + (paths.length === 1 ? "" : "s") + "…", "");
       PEOPL_FILES.readAll(paths, function (err, files) {
@@ -524,7 +525,7 @@
       chrome.scripting.executeScript(
         { target: { tabId: tabId }, func: pageFill, args: [payload] },
         function (results) {
-          if (chrome.runtime.lastError) { setStatus("Couldn't reach the Outlook window — use Copy, then paste.", "err"); return; }
+          if (chrome.runtime.lastError) { setStatus("Couldn't reach the mail window — use Copy, then paste.", "err"); return; }
           var r = (results && results[0] && results[0].result) || {};
           var msg = summarize(payload, r);
           if (!files || !files.length) { setStatus(msg, r.body ? "ok" : "err"); return; }
@@ -535,7 +536,7 @@
               var names = files.map(function (f) { return f.name; }).join(", ");
               if (a.ok) setStatus(msg + " Attached: " + names + " ✓ (check the attachment bar).", "ok");
               else setStatus(msg + " Couldn't attach " + names + (a.error ? " (" + a.error + ")" : "") +
-                             " — drag the files in, or use Attach in Outlook.", "err");
+                             " — drag the files in, or use the mail page's own Attach.", "err");
             }
           );
         }
@@ -543,10 +544,10 @@
     }
   }
 
-  // Runs IN the Outlook page. Rebuilds the files and hands them to Outlook the
-  // way a user would: first through Outlook's own file input (what
-  // "Attach > Browse this computer" uses), else by dropping them on the
-  // message body. Outlook shows dropped files in its attachment bar.
+  // Runs IN the mail page. Rebuilds the files and hands them to Outlook / Gmail the
+  // way a user would: first through the page's own file input (what Outlook's
+  // "Attach > Browse this computer" and Gmail's paper clip use), else by dropping
+  // them on the message body. Both show the files in their attachment bar.
   function pageAttach(files) {
     try {
       var dt = new DataTransfer();
@@ -560,7 +561,7 @@
       var eds = document.querySelectorAll('[contenteditable="true"][aria-label*="essage body" i],[contenteditable="true"][role="textbox"],div[contenteditable="true"]');
       for (var j = 0; j < eds.length; j++) { if (visible(eds[j]) && eds[j].offsetHeight > 60) { body = eds[j]; break; } }
 
-      // 1) Outlook's attach input (not image-only ones used for inline pictures).
+      // 1) The page's attach input (not image-only ones used for inline pictures).
       var inputs = Array.prototype.slice.call(document.querySelectorAll('input[type="file"]')).filter(function (inp) {
         var acc = (inp.getAttribute("accept") || "").toLowerCase();
         return !acc || acc === "*" || acc.indexOf("*/*") >= 0;
@@ -584,9 +585,10 @@
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   }
 
-  function resolveOutlookTab(cb) {
+  // Outlook on the web or Gmail; keep in step with isMailPage() in sw.js.
+  function resolveMailTab(cb) {
     function ok(url) {
-      return /^https:\/\/([^/]*\.)?(outlook\.(office|office365|live)\.com|outlook\.cloud\.microsoft)\//.test(url || "");
+      return /^https:\/\/(([^/]*\.)?(outlook\.(office|office365|live)\.com|outlook\.cloud\.microsoft)|mail\.google\.com)\//.test(url || "");
     }
     function fallback() {
       chrome.tabs.query({}, function (tabs) {
@@ -614,7 +616,7 @@
     if (payload.cc) (r.cc ? done : missed).push("Cc");
     if (payload.bcc) (r.bcc ? done : missed).push("Bcc");
     var check = r.unresolved && r.unresolved.length
-      ? " Outlook didn't accept " + r.unresolved.join(", ") + " — pick " + (r.unresolved.length === 1 ? "it" : "them") + " from its list."
+      ? " " + (r.site || "The mail page") + " didn't accept " + r.unresolved.join(", ") + " — pick " + (r.unresolved.length === 1 ? "it" : "them") + " from its list."
       : "";
     if (!missed.length) return "Filled ✓ (" + done.join(", ") + ")" + check;
     if (!done.length) return "Couldn't fill the compose window — use Copy, then paste.";
@@ -623,10 +625,15 @@
 
   function pageFill(payload) {
     var report = { body: false, subject: false, to: false, cc: false, bcc: false };
+    var GMAIL = location.hostname === "mail.google.com";
+    report.site = GMAIL ? "Gmail" : "Outlook";
+    // Where subject and recipient boxes are looked for. In Gmail it becomes the
+    // compose window holding the body (several can be open); Outlook: the page.
+    var scope = document;
     function visible(el) { return el && el.offsetParent !== null; }
     function findOne(selectors) {
       for (var i = 0; i < selectors.length; i++) {
-        var list = document.querySelectorAll(selectors[i]);
+        var list = scope.querySelectorAll(selectors[i]);
         for (var j = 0; j < list.length; j++) if (visible(list[j])) return list[j];
       }
       return null;
@@ -650,9 +657,28 @@
     function isRecipWell(el) {
       for (var n = el; n && n !== document.body; n = n.parentElement) {
         var l = n.getAttribute && n.getAttribute("aria-label");
-        if (l && /^(to|cc|bcc)$/i.test(l.trim())) return true;
+        if (l && /^(to|cc|bcc)( recipients)?$/i.test(l.trim())) return true;   // Gmail: "To recipients"
       }
       return false;
+    }
+    // A paste the page handles itself (Gmail, v1.8). Gmail enforces Trusted Types:
+    // execCommand("insertHTML") and createContextualFragment with a plain string
+    // throw "This document requires 'TrustedHTML' assignment", and a typed "," or
+    // a synthetic Enter / blur leaves addresses as plain text in a recipient box.
+    // A paste event carrying the text is taken in by Gmail's own paste handling:
+    // formatted body text, and one recipient chip per address (checked in real
+    // Gmail, 2026-12-10). True when the page took it (it cancels the event).
+    function pasteInto(el, html, text) {
+      var dt = new DataTransfer();
+      if (html) dt.setData("text/html", html);
+      dt.setData("text/plain", text || "");
+      return !el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    }
+    // Gmail: the compose window = the nearest ancestor of the body with a To box.
+    function gmailCompose(body) {
+      for (var n = body; n && n !== document.body; n = n.parentElement)
+        if (n.querySelector('input[aria-label="To recipients" i]')) return n;
+      return null;
     }
 
     if (payload.bodyHtml) {
@@ -678,19 +704,25 @@
       if (isEditable(editable)) {
         editable.focus();
         try {
-          var s = window.getSelection(), range;
-          if (s && s.rangeCount && editable.contains(s.anchorNode)) range = s.getRangeAt(0);
-          else { range = document.createRange(); range.selectNodeContents(editable); range.collapse(false); s.removeAllRanges(); s.addRange(range); }
+          var s = window.getSelection();
+          if (!(s && s.rangeCount && editable.contains(s.anchorNode))) {
+            var range = document.createRange(); range.selectNodeContents(editable); range.collapse(false);
+            s.removeAllRanges(); s.addRange(range);
+          }
           var okIns = false;
           try { okIns = document.execCommand("insertHTML", false, payload.bodyHtml); } catch (e) { okIns = false; }
-          if (!okIns) { range.deleteContents(); range.insertNode(range.createContextualFragment(payload.bodyHtml)); }
-          report.body = true;
+          if (!okIns) okIns = pasteInto(editable, payload.bodyHtml, payload.bodyText);
+          if (!okIns) {                                    // last resort, where Trusted Types don't block it
+            try { var r2 = s.getRangeAt(0); r2.insertNode(r2.createContextualFragment(payload.bodyHtml)); okIns = true; } catch (e) {}
+          }
+          report.body = okIns;
         } catch (e) { report.body = false; }
       }
+      if (GMAIL && isEditable(editable)) scope = gmailCompose(editable) || document;
     }
 
     if (payload.subject) {
-      var subj = findOne(['input[aria-label="Add a subject"]', 'input[aria-label*="subject" i]',
+      var subj = findOne(['input[name="subjectbox"]', 'input[aria-label="Add a subject"]', 'input[aria-label*="subject" i]',
                           'input[placeholder*="subject" i]', 'input[id*="Subject" i]']);
       if (subj) { setNativeValue(subj, payload.subject); report.subject = true; }
     }
@@ -707,17 +739,37 @@
      * up again every time because Outlook re-renders it after each recipient.
      * The old way set the value and pressed Enter at once: the suggestions
      * weren't loaded yet, so each address waited for a click, and with several
-     * addresses each one overwrote the one before. */
+     * addresses each one overwrote the one before.
+     * Gmail (v1.8) works differently, see fillGmail(). */
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function recipField(kind) {
       var L = { to: "To", cc: "Cc", bcc: "Bcc" }[kind];
       var exact = findOne(['input[aria-label="' + L + '"]', 'div[role="textbox"][aria-label="' + L + '"]',
-                           '[contenteditable="true"][aria-label="' + L + '"]']);
+                           '[contenteditable="true"][aria-label="' + L + '"]',
+                           'input[aria-label="' + L + ' recipients" i]']);   // Gmail: "To recipients", "CC recipients"
       if (exact) return exact;
       // Looser label match, as a whole word: "Cc" must not pick up "Bcc".
       var word = new RegExp("(^|[^a-z])" + L + "([^a-z]|$)", "i");
-      var list = document.querySelectorAll('input[aria-label],div[role="textbox"][aria-label],[contenteditable="true"][aria-label]');
+      var list = scope.querySelectorAll('input[aria-label],div[role="textbox"][aria-label],[contenteditable="true"][aria-label]');
       for (var i = 0; i < list.length; i++) if (visible(list[i]) && word.test(list[i].getAttribute("aria-label"))) return list[i];
+      return null;
+    }
+    // A hidden Cc / Bcc box: click the link or button that shows it (Gmail's
+    // "Add Cc recipients", Outlook's "Cc"), then wait for the box to appear.
+    async function reveal(kind) {
+      var L = { cc: "Cc", bcc: "Bcc" }[kind];
+      if (!L) return null;
+      var byLabel = new RegExp("^(add|show) " + L + "\\b", "i");
+      var list = scope.querySelectorAll('[role="link"],[role="button"],button,span[aria-label]');
+      var hit = null;
+      for (var i = 0; i < list.length && !hit; i++) {
+        var el = list[i];
+        if (!visible(el)) continue;
+        if (byLabel.test((el.getAttribute("aria-label") || "").trim()) || el.textContent.trim() === L) hit = el;
+      }
+      if (!hit) return null;
+      hit.click();
+      for (var t = 0; t < 15; t++) { await sleep(100); var f = recipField(kind); if (f) return f; }
       return null;
     }
     function isText(f) { return f.tagName === "INPUT" || f.tagName === "TEXTAREA"; }
@@ -748,7 +800,7 @@
       if (!value) return res;
       var addrs = value.split(/[;,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
       for (var i = 0; i < addrs.length; i++) {
-        var f = recipField(kind);
+        var f = recipField(kind) || (i === 0 ? await reveal(kind) : null);
         if (!f) return res;
         res.found = true;
         typeInto(f, addrs[i]);
@@ -770,9 +822,41 @@
       return res;
     }
 
+    /* Gmail (v1.8, checked in real Gmail 2026-12-10). While the cursor is in the
+     * body, Gmail folds To / Cc / Bcc into one "Recipients" line and the boxes are
+     * hidden: unfoldGmail() clicks that line. Cc and Bcc then still need their
+     * "Add Cc / Bcc recipients" link (reveal()). Typed addresses stay plain text
+     * there whatever follows them, so the whole list is PASTED into each box
+     * (pasteInto) and Gmail makes one recipient per address. */
+    async function unfoldGmail() {
+      var to = scope.querySelector('input[aria-label="To recipients" i]');
+      if (!to || visible(to)) return;
+      var anc = to;
+      while (anc && !visible(anc)) anc = anc.parentElement;
+      var line = anc && Array.prototype.slice.call(anc.querySelectorAll("[tabindex]"))
+        .filter(function (e) { return visible(e) && !e.contains(to); })[0];
+      if (!line) return;
+      line.click(); line.focus();
+      for (var t = 0; t < 15 && !visible(to); t++) await sleep(100);
+    }
+    async function fillGmail(kind, value) {
+      var res = { found: false, left: [] };
+      if (!value) return res;
+      var f = recipField(kind) || await reveal(kind);
+      if (!f) return res;
+      res.found = true;
+      f.focus();
+      pasteInto(f, "", value.split(/[;,]+/).map(function (s) { return s.trim(); }).filter(Boolean).join(", "));
+      await sleep(800);
+      var left = pending(recipField(kind) || f);
+      if (left) res.left.push(left);
+      return res;
+    }
+
     return (async function () {
+      if (GMAIL && (payload.to || payload.cc || payload.bcc)) await unfoldGmail();
       for (var k of ["to", "cc", "bcc"]) {
-        var r = await fillRecip(k, payload[k]);
+        var r = await (GMAIL ? fillGmail : fillRecip)(k, payload[k]);
         report[k] = r.found;
         if (r.left.length) report.unresolved = (report.unresolved || []).concat(r.left);
       }
