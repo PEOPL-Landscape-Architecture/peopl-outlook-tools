@@ -76,7 +76,8 @@
         if (out.length && /^\s*$/.test(out[out.length - 1])) out.pop();
         return;
       }
-      out.push(line.split(OMIT).join("").replace(/[ \t]+$/, ""));
+      // a field dropped mid-sentence ("meet you {{client2}} today") leaves one space, not two
+      out.push(line.replace(/[ \t]+\u0000+(?=[ \t])/g, "").split(OMIT).join("").replace(/[ \t]+$/, ""));
     });
     return out.join("\n").replace(/^\s+|\s+$/g, "");
   }

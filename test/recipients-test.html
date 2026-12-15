@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Test of the standard To / Cc / Bcc fields (extension/recipients.js + store.js).
+<!-- Test of the standard To / Internal Cc / Cc / Bcc fields (extension/recipients.js + store.js).
      Serve the repo folder:  python -m http.server 47641 --bind 127.0.0.1
      then open http://127.0.0.1:47641/test/recipients-test.html ; the page ends with a RESULT: line.
      Made-up templates only (this repo is public). -->
@@ -27,26 +27,28 @@
   }
   var R = PEOPL_RECIPIENTS;
 
-  // 1. no recipients: all three fields, slots as the architect follow-up
+  // 1. no recipients: all four fields, slots as the architect follow-up
   var a = { id: "a", body: "Hi", slots: {} };
   eq("1 changed", R.ensure(a), true);
   eq("1 to", a.to, "{{primary-email}}");
-  eq("1 cc", a.cc, "{{secondary-email}}");
+  eq("1 cc", a.cc, "{{internal-cc}}; {{secondary-email}}");
+  eq("1 Internal Cc always on, empty", [!!a.slots["internal-cc"].optional, a.slots["internal-cc"].default], [false, undefined]);
   eq("1 bcc", a.bcc, "{{bcc-email}}");
   eq("1 To slot required", !!a.slots["primary-email"].optional, false);
   eq("1 Cc slot optional + off", [a.slots["secondary-email"].optional, a.slots["secondary-email"].omitByDefault], [true, true]);
   eq("1 Bcc slot optional + on", [a.slots["bcc-email"].optional, !!a.slots["bcc-email"].omitByDefault], [true, false]);
-  eq("1 marked", a.recipientFields, 1);
+  eq("1 marked", a.recipientFields, 2);
 
-  // 2. fixed address kept in front, trailing separator tidied
+  // 2. a fixed Cc address moves into the Internal Cc field's default, trailing separator tidied
   var b = { id: "b", body: "", cc: "info@example.com; ", slots: {} };
   R.ensure(b);
-  eq("2 fixed cc kept", b.cc, "info@example.com; {{secondary-email}}");
+  eq("2 cc line", b.cc, "{{internal-cc}}; {{secondary-email}}");
+  eq("2 fixed address is the Internal Cc default", b.slots["internal-cc"].default, "info@example.com");
 
   // 3. a line with its own field is left alone; no unused slot added for it
   var c = { id: "c", body: "", to: "{{primary-email}}", cc: "{{cc-emails}}", slots: { "cc-emails": { label: "Cc", default: "x@example.com" } } };
   R.ensure(c);
-  eq("3 own cc field kept", c.cc, "{{cc-emails}}");
+  eq("3 own cc field kept, Internal Cc in front", c.cc, "{{internal-cc}}; {{cc-emails}}");
   eq("3 no secondary slot", c.slots["secondary-email"], undefined);
   eq("3 own cc slot untouched", c.slots["cc-emails"], { label: "Cc", default: "x@example.com" });
   eq("3 bcc added", c.bcc, "{{bcc-email}}");
@@ -65,13 +67,48 @@
   R.ensure(a);
   eq("5 removed bcc stays removed", a.bcc, "");
 
+  // 8. a template already upgraded by v1.8 (mark 1 or true) gets only the Internal Cc step
+  var e = { id: "e", body: "", to: "{{primary-email}}", cc: "info@example.com, sales@example.com; {{secondary-email}}", bcc: "",
+            recipientFields: 1, slots: { "secondary-email": { label: "S", optional: true } } };
+  eq("8 changed", R.ensure(e), true);
+  eq("8 cc line", e.cc, "{{internal-cc}}; {{secondary-email}}");
+  eq("8 both fixed addresses kept as default", e.slots["internal-cc"].default, "info@example.com, sales@example.com");
+  eq("8 removed bcc not re-added", e.bcc, "");
+  eq("8 marked 2", e.recipientFields, 2);
+  var e2 = { id: "e2", body: "", cc: "{{secondary-email}}", recipientFields: true, slots: {} };
+  R.ensure(e2);
+  eq("8 mark true counts as 1", [e2.cc, e2.bcc], ["{{internal-cc}}; {{secondary-email}}", undefined]);
+
+  // 9. a template that already has {{internal-cc}} keeps its line and its default
+  var g = { id: "g", body: "", cc: "{{internal-cc}}; {{secondary-email}}", recipientFields: 1,
+            slots: { "internal-cc": { label: "Internal Cc", type: "text", default: "x@example.com" } } };
+  R.ensure(g);
+  eq("9 line kept", g.cc, "{{internal-cc}}; {{secondary-email}}");
+  eq("9 default kept", g.slots["internal-cc"].default, "x@example.com");
+  eq("9 no change on the next call", R.ensure(g), false);
+
+  // 10. an Internal Cc slot that came before its token: fixed addresses are added to its default, not lost
+  var h = { id: "h", body: "", cc: "info@example.com", recipientFields: 1, slots: { "internal-cc": { label: "I", default: "x@example.com" } } };
+  R.ensure(h);
+  eq("10 line", h.cc, "{{internal-cc}}");
+  eq("10 default keeps both", h.slots["internal-cc"].default, "x@example.com, info@example.com");
+  var h2 = { id: "h2", body: "", cc: "info@example.com", recipientFields: 1, slots: { "internal-cc": { label: "I" } } };
+  R.ensure(h2);
+  eq("10 slot without default gets the address", h2.slots["internal-cc"].default, "info@example.com");
+
+  // 11. an address built from a field stays in the line (not frozen into the default)
+  var k = { id: "k", body: "", cc: "{{user}}@example.com; info@example.com", recipientFields: 1, slots: { user: { label: "U" } } };
+  R.ensure(k);
+  eq("11 line", k.cc, "{{internal-cc}}; {{user}}@example.com");
+  eq("11 default is the plain address", k.slots["internal-cc"].default, "info@example.com");
+
   // 6. store.load: an unmarked stored list is upgraded and saved back once
   fakeStore.peoplTemplates = [{ id: "s1", body: "x", slots: {} }];
   setCalls = 0;
   PEOPL_STORE.load(function (list) {
-    eq("6 loaded with fields", [list[0].to, list[0].cc, list[0].bcc], ["{{primary-email}}", "{{secondary-email}}", "{{bcc-email}}"]);
+    eq("6 loaded with fields", [list[0].to, list[0].cc, list[0].bcc], ["{{primary-email}}", "{{internal-cc}}; {{secondary-email}}", "{{bcc-email}}"]);
     eq("6 saved back once", setCalls, 1);
-    eq("6 stored copy has them", fakeStore.peoplTemplates[0].recipientFields, 1);
+    eq("6 stored copy has them", fakeStore.peoplTemplates[0].recipientFields, 2);
     PEOPL_STORE.load(function () {
       eq("6 second load saves nothing", setCalls, 1);
       // 7. empty store: defaults get the fields

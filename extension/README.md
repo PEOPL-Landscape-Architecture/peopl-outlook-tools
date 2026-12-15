@@ -64,14 +64,25 @@ How it does it (found in real Gmail, 2026-12-10; the first v1.8 try did nothing 
 - Typed addresses stay plain text in Gmail, so each box gets its list **pasted**, and Gmail makes one
   recipient per address.
 
-### To / Cc / Bcc on every template — v1.8
-Every template has the same three address fields as the architect follow-up:
+### To / Cc / Bcc on every template — v1.8 (Internal Cc v1.9)
+Every template has the same address fields:
 
 | Field | Goes into | Behaviour |
 |---|---|---|
 | **Primary email (To)** `{{primary-email}}` | To | Filled from Twenty with the person's email. |
 | **Secondary email (Cc)** `{{secondary-email}}` | Cc | Optional, **off** until ticked; filled from Twenty with the firm's email. |
 | **Bcc email** `{{bcc-email}}` | Bcc | Optional, **on** (left empty, it adds nothing); not filled from Twenty. |
+| **Internal Cc (always included)** `{{internal-cc}}` (v1.9) | Cc, first | **Always** included, no tick box: the internal people this template always copies in (e.g. `sales@…, info@…`). Not filled from Twenty. |
+
+**Internal Cc — v1.9.** Each template has its own Internal Cc list. **Change who it copies in** for every
+future email in **✎ Edit templates** → the template → the **Internal Cc** field card → **Default**; change it for
+one email in the form's **Internal Cc** box (**Reset** goes back to the template's list). Leave it empty and it
+adds nothing. When a template is first loaded by v1.9, any fixed addresses already in its Cc line (e.g.
+`info@…`) move into its Internal Cc default, so nothing is lost. Like every field, a value you type is remembered
+by field name when you switch templates, until **Reset**.
+
+**No sign-off (v1.9).** Templates no longer carry a sign-off field: Outlook or Gmail adds your own email
+signature. **+ New template** starts without one.
 
 Type several addresses in one box separated by **commas** (or `;`); each becomes its own
 recipient. A template's fixed addresses stay (e.g. Cc `info@…; {{secondary-email}}`), and a
@@ -144,11 +155,11 @@ same window**; click **‹ Done** to slide back to your form. Changes sync live 
 form updates as you edit. (Right-click the toolbar icon → **Options** still opens it in a full
 tab too.) The editor:
 
-- **+ New template** — start a fresh one (comes pre-wired with `{{client}}` and `{{signoff}}`).
+- **+ New template** — start a fresh one (comes pre-wired with `{{client}}`; no sign-off, your email signature does that).
 - **Template name / Subject / Email body** — type your email. Put a `{{field}}` wherever
   a bit should be fill-in or a dropdown, e.g. `Hi {{client}},`.
 - **Recipients (To / Cc / Bcc)** — each starts with the standard field (`{{primary-email}}`,
-  `{{secondary-email}}`, `{{bcc-email}}`, see v1.8 above). Add **fixed addresses** (e.g.
+  `{{internal-cc}}` + `{{secondary-email}}`, `{{bcc-email}}`, see v1.8 / v1.9 above). Add **fixed addresses** (e.g.
   `studio@lynxlandscaping.com`) or other `{{fields}}`. Separate several with `,` or `;`.
 - **Make selected text a field** — highlight a word/phrase in the body and click this to
   turn it into a `{{field}}` (the highlighted text becomes its default value).

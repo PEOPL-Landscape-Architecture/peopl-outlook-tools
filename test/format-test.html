@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Test of the body tidy-up (extension/format.js cleanBody): what a skipped or empty field leaves behind.
+     Serve the repo folder:  python -m http.server 47641 --bind 127.0.0.1
+     then open http://127.0.0.1:47641/test/format-test.html ; the page ends with a RESULT: line.
+     Made-up text only (this repo is public). -->
+<html><head><meta charset="utf-8"><title>format test</title>
+<style>body{font:13px Consolas,monospace} .f{color:#b00}</style></head>
+<body><pre id="out"></pre>
+<script src="../extension/format.js"></script>
+<script>
+(function () {
+  var fails = 0, n = 0, out = document.getElementById("out"), O = PEOPL_MD.OMIT;
+  function log(s, bad) { var d = document.createElement("div"); d.textContent = s; if (bad) d.className = "f"; out.appendChild(d); }
+  function eq(name, got, want) {
+    n++; var g = JSON.stringify(got), w = JSON.stringify(want);
+    if (g === w) log("ok   " + name); else { fails++; log("FAIL " + name + "\n     got  " + g + "\n     want " + w, true); }
+  }
+  var C = PEOPL_MD.cleanBody;
+
+  eq("1 skipped paragraph takes its blank line", C("Hi\n\n" + O + "\n\nBye"), "Hi\n\nBye");
+  eq("2 skipped mid-sentence leaves one space", C("meet you " + O + " today."), "meet you today.");
+  eq("3 skipped at line end leaves no trailing space", C("Thanks. " + O + "\n\nBye"), "Thanks.\n\nBye");
+  eq("4 skipped at line start", C(O + " and more"), "and more");
+  eq("5 template's own blank lines kept", C("a\n\n\nb"), "a\n\n\nb");
+  eq("6 filled value untouched", C("meet you and Sam today."), "meet you and Sam today.");
+  eq("7 two skipped in a row", C("a " + O + " " + O + " b"), "a b");
+
+  log("RESULT: " + (fails ? fails + " of " + n + " FAILED" : "all " + n + " passed"), !!fails);
+})();
+</script></body></html>

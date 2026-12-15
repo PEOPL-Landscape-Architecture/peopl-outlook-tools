@@ -110,13 +110,12 @@
       id: uid("template"),
       name: "New template",
       subject: "",
-      body: "Hi {{client}},\n\n\n\nKind regards,\n{{signoff}}",
+      body: "Hi {{client}},\n\n",   // no sign-off: Outlook / Gmail add the user's own signature
       slots: {
-        client: { label: "Client name", type: "text" },
-        signoff: { label: "Sign-off", type: "textarea" }
+        client: { label: "Client name", type: "text" }
       }
     };
-    PEOPL_RECIPIENTS.ensure(t);   // the standard To / Cc / Bcc fields
+    PEOPL_RECIPIENTS.ensure(t);   // the standard To / Internal Cc / Cc / Bcc fields
     state.templates.push(t);
     state.selected = state.templates.length - 1;
     save();
@@ -218,7 +217,7 @@
 
     var recHdr = document.createElement("div");
     recHdr.className = "group-label"; recHdr.style.marginTop = "2px";
-    recHdr.textContent = "Recipients — fixed addresses and/or {{fields}}, several separated with , or ; (each template starts with {{primary-email}}, {{secondary-email}} and {{bcc-email}})";
+    recHdr.textContent = "Recipients — fixed addresses and/or {{fields}}, several separated with , or ; (each template starts with {{primary-email}}, {{internal-cc}} (always included), {{secondary-email}} and {{bcc-email}})";
     pane.appendChild(recHdr);
     pane.appendChild(rowInput("To", "f-to", t.to || "", function (v) { t.to = v; rebuildFields(); updatePreview(); }));
     pane.appendChild(rowInput("Cc", "f-cc", t.cc || "", function (v) { t.cc = v; rebuildFields(); updatePreview(); }));

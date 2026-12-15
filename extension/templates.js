@@ -53,10 +53,7 @@ Thank you for the opportunity to provide a fee proposal for {{project}}.
 
 Our fee for this work is {{fee}} {{feeBasis}}. {{timing}}
 
-{{closing}}
-
-Kind regards,
-{{signoff}}`,
+{{closing}}`,
     slots: {
       client:  { label: "Client name", type: "text", placeholder: "e.g. Jane Smith" },
       project: { label: "Project", type: "text", placeholder: "e.g. 14 Garden Tce landscape" },
@@ -91,9 +88,7 @@ Kind regards,
           "We would be delighted to work with you on this project.",
           "Happy to adjust the scope to suit your budget — just let me know."
         ]
-      },
-      signoff: { label: "Sign-off", type: "textarea",
-                 default: "Aaron Troy\nPEOPL Landscape Architecture" }
+      }
     }
   },
 
@@ -111,10 +106,7 @@ We have now {{progress}}
 
 {{next}}
 
-{{closing}}
-
-Kind regards,
-{{signoff}}`,
+{{closing}}`,
     slots: {
       client:  { label: "Client name", type: "text", placeholder: "e.g. Jane" },
       project: { label: "Project", type: "text" },
@@ -147,9 +139,7 @@ Kind regards,
           "Give me a call any time to discuss.",
           "More soon."
         ]
-      },
-      signoff: { label: "Sign-off", type: "textarea",
-                 default: "Aaron Troy\nPEOPL Landscape Architecture" }
+      }
     }
   }
 
