@@ -35,6 +35,10 @@ PEOPL's other apps. The colours come from `peopl-theme.css`, a generated copy of
 `G:\AI\PEOPL-UI-THEME` - never edit it; when the theme changes, copy the new
 `generated\css\peopl-theme.css` over it, raise the version in `manifest.json` and **Reload** the extension.
 `popup.css` and `editor.css` only map their own colour names onto the theme's `--peopl-*` tokens.
+**Two columns (v1.10).** When the fields pane is wide enough (about 475 px), short fields sit two to a row
+(To beside Internal Cc, Address beside Client name, Template beside Fill from Twenty); paragraph boxes keep the
+full width. A narrower pane goes back to one column. `test\layout-harness.html` opens the real window as a plain
+page (with your local templates, nothing sent) to check the layout in a browser.
 The toolbar icon (v1.8) is the theme's olive envelope, drawn by `tools\make-icons.py` (olive, black and
 greyscale only, per the theme's Icons rule; `test\icon-preview.png` shows it on both backgrounds).
 

@@ -33,6 +33,13 @@ h1 { font-size: 13px; margin: 0; font-weight: 600; }
 .iconbtn:hover { background: var(--button-hover); }
 
 .field, .slots > .slot { margin-bottom: 10px; }
+
+/* v1.10: two columns of short fields when the fields pane is wide enough (each column at least
+   230px; at most two). Paragraph boxes (.slot-wide) take the full row; a narrow pane is one column. */
+.two-col { display: grid; column-gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(max(min(230px, 100%), calc((100% - 12px) / 2)), 1fr)); }
+.two-col > * { min-width: 0; }
+.slots > .slot-wide { grid-column: 1 / -1; }
 label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 .slot-head { display: flex; align-items: center; gap: 6px; cursor: default; }
 .slot-head input[type="checkbox"] { margin: 0; cursor: pointer; }

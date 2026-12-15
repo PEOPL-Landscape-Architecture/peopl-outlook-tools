@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Opens the real compose window (extension/popup.html) as a plain page, to check its layout in a browser.
+     Serve the repo folder:  python -m http.server 47641 --bind 127.0.0.1
+     then open http://127.0.0.1:47641/test/layout-harness.html (resize the window to check widths).
+     Templates: your local extension/import-templates.json if there is one (git-ignored, never committed),
+     else the bundled samples. Add ?t=<template id> to pick one. Nothing is inserted or saved for real. -->
+<html><head><meta charset="utf-8"><title>layout harness</title></head><body>
+<script>
+(async function () {
+  var seed = null;
+  try { var r = await fetch("/extension/import-templates.json", { cache: "no-store" }); if (r.ok) seed = await r.json(); } catch (e) {}
+  if (seed && !Array.isArray(seed)) seed = [seed];
+  var want = new URLSearchParams(location.search).get("t");
+  if (seed && want) seed.sort(function (a, b) { return (b.id === want) - (a.id === want); });   // picked one first
+  var keep = new URLSearchParams(location.search).get("keep");   // ?keep=1: use the list already put in sessionStorage "fakeSeed"
+  if (!keep) { if (seed) sessionStorage.setItem("fakeSeed", JSON.stringify(seed)); else sessionStorage.removeItem("fakeSeed"); }
+  var html = await (await fetch("/extension/popup.html", { cache: "no-store" })).text();
+  html = html.replace("<head>", '<head><base href="/extension/"><script src="/test/fake-chrome.js"><\/script>');
+  document.open(); document.write(html); document.close();
+})();
+</script></body></html>

@@ -344,6 +344,7 @@
         });
       }
       ctrl.id = "f-" + id;
+      if (ctrl.tagName === "TEXTAREA") wrap.classList.add("slot-wide");   // paragraphs take the full row (v1.10)
       if (optional && !included[id]) ctrl.disabled = true;
       if (ctrl.tagName === "TEXTAREA" && window.PEOPL_TT) wrap.appendChild(PEOPL_TT.bar(ctrl));
       wrap.appendChild(ctrl);
